@@ -20,6 +20,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertAny
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
@@ -151,6 +153,15 @@ class DetektorScreenTest {
         onNodeWithTag("detektor-results").assertIsDisplayed()
         onNodeWithTag("detektor-detail").onChildren().assertAny(hasText("sub.example.org"))
         onNodeWithText("Tidied").assertIsDisplayed()
+    }
+
+    @Test
+    fun `picking a row closes the keyboard by dropping the input focus`() = runComposeUiTest {
+        var state by mutableStateOf(ready(SAMPLE))
+        setContent { host(state, width = 1000.dp, onSelectLink = { state = state.copy(selectedId = it) }) }
+        onNodeWithTag("detektor-input").performClick().assertIsFocused()
+        onNodeWithTag("result-1").performClick()
+        onNodeWithTag("detektor-input").assertIsNotFocused()
     }
 
     @Test

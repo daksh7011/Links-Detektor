@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slothiesmooth.linksdetektor.LinksDetektorOptions
@@ -61,6 +62,12 @@ fun DetektorContent(
     modifier: Modifier = Modifier,
 ) {
     val dimens = MaterialTheme.ldDimens
+    val focusManager = LocalFocusManager.current
+    // Picking a link closes the keyboard, so the detail is not left half hidden behind it.
+    val selectLink: (Int?) -> Unit = { id ->
+        if (id != null) focusManager.clearFocus()
+        onSelectLink(id)
+    }
     BoxWithConstraints(
         modifier
             .fillMaxSize()
@@ -95,7 +102,7 @@ fun DetektorContent(
                     }
                 },
                 body = {
-                    Body(state, onSelectLink, onRetry, Modifier.fillMaxSize().testTag("detektor-body"))
+                    Body(state, selectLink, onRetry, Modifier.fillMaxSize().testTag("detektor-body"))
                 },
             )
         }

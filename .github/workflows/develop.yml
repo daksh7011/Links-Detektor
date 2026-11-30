@@ -20,3 +20,8 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/_windows.yml
+
+  desktop:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_desktop.yml

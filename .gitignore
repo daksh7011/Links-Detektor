@@ -171,3 +171,8 @@ gradle-app.setting
 
 deploy/web/node_modules/
 deploy/web/.wrangler/
+keystore.properties
+*.jks
+*.p12
+*.pfx
+local.properties

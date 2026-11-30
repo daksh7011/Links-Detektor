@@ -86,8 +86,12 @@ depend on the `-jvm` artifact directly.
 A Compose Multiplatform app that runs the library live: paste text, see every detected link highlighted, and compare each
 original with its tidied form. It is hosted at <https://technowolf.in/links-detektor/> (live once the first release deploys).
 
+**Download** desktop installers (macOS, Windows, Linux) from the [releases page](https://github.com/daksh7011/links-detektor/releases).
+Unsigned builds show a first-launch warning: see [deploy/desktop/README.md](deploy/desktop/README.md).
+
 ```bash
 ./gradlew :desktopApp:run                    # desktop
+./gradlew :desktopApp:packageDistributionForCurrentOS   # an installer for this machine
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun  # web, in your browser
 ```
 

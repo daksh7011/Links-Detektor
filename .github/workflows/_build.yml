@@ -22,6 +22,8 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-
+      - name: Build logic tests
+        run: ./gradlew -p build-logic test
       # `check` runs the jvm, android host, js/wasm node and linuxX64 tests plus checkKotlinAbi.
       - name: Detekt, tests and ABI check
         run: ./gradlew detektCheck :links-detektor:check --continue

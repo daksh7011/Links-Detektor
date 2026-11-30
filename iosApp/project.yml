@@ -27,6 +27,9 @@ targets:
         OTHER_LDFLAGS:
           - "-framework"
           - "LinksDetektorClient"
+    scheme:
+      testTargets:
+        - iosAppUITests
     preBuildScripts:
       - name: "Build LinksDetektorClient.framework (Kotlin/Native)"
         # Gradle decides what is up to date; without this Xcode warns that the phase has no outputs.
@@ -34,3 +37,15 @@ targets:
         script: |
           cd "$SRCROOT/.."
           ./gradlew :client:embedAndSignAppleFrameworkForXcode
+  iosAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: iosAppUITests
+    dependencies:
+      - target: iosApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.slothiesmooth.linksdetektor.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: iosApp

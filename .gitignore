@@ -176,3 +176,6 @@ keystore.properties
 *.p12
 *.pfx
 local.properties
+
+iosApp/iosApp.xcodeproj/
+iosApp/Configuration/Version.xcconfig

@@ -10,9 +10,12 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
+import androidx.test.espresso.Espresso
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,13 +50,18 @@ class MainActivityTest {
     @Test
     fun aWideScreenShowsTheDetailBesideTheListAndANarrowOneOpensItOnDemand() {
         typeALink()
+        val expectWide = rule.activity.resources.configuration.screenWidthDp >= 768
         val wide = rule.onNodeWithTag("detektor-body").getUnclippedBoundsInRoot().width >= 720.dp
+        assertEquals("the layout does not match a ${rule.activity.resources.configuration.screenWidthDp} dp wide screen", expectWide, wide)
         if (wide) {
             rule.onNodeWithText("Pick a link").assertIsDisplayed()
         } else {
             rule.onNodeWithText("Pick a link").assertDoesNotExist()
         }
-        rule.onNodeWithTag("result-0").performClick()
+        // The keyboard stays up after typing and covers the row: close it, then bring the row into view.
+        Espresso.closeSoftKeyboard()
+        rule.waitForIdle()
+        rule.onNodeWithTag("result-0").performScrollTo().performClick()
         rule.onNodeWithTag("detektor-detail").assertIsDisplayed()
     }
 }

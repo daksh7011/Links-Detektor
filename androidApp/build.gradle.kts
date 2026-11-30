@@ -51,19 +51,19 @@ android {
     }
 
     buildTypes {
-        // A shrunk build for local checks: minified like release, signed with the debug key so it installs anywhere.
-        // `./gradlew :androidApp:installDemo`. Never shipped.
-        create("demo") {
-            initWith(getByName("release"))
-            matchingFallbacks += "release"
-            signingConfig = signingConfigs.getByName("debug")
-        }
         getByName("release") {
             // proguard-android-optimize.txt is required on AGP 9 (proguard-android.txt was removed).
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             releaseStoreFile?.let { signingConfig = signingConfigs.getByName("release") }
+        }
+        // Configured after release so it inherits release's final settings. A shrunk build for local checks: minified like release, signed with the debug key so it installs anywhere.
+        // `./gradlew :androidApp:installDemo`. Never shipped.
+        create("demo") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

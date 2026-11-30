@@ -9,7 +9,7 @@ For version `V`, once the signing secrets exist:
 - `links-detektor-android-V.apk`, a release APK shrunk by R8 and signed with the project key.
 - `links-detektor-android-V.apk.sha256`, its checksum. The APK is attached last, so its presence means the upload is complete.
 
-Until the secrets exist, pull requests and `develop` still build, test and shrink the app, and a release attaches no APK and says "Android APK not shipped: signing secrets not configured". There is no debug-key fallback: a runner's debug key changes every run, so an update would refuse to install over the last one.
+Until the secrets exist, pull requests and `develop` still build, test and shrink the app, and a release attaches no APK and says "Android APK not shipped: signing secrets not configured". A half-configured set (the keystore without all three of the other secrets) fails `android-package` rather than skipping. There is no debug-key fallback: a runner's debug key changes every run, so an update would refuse to install over the last one.
 
 ## Installing
 

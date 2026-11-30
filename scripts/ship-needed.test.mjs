@@ -40,7 +40,13 @@ test("a later commit never ships under the old version", () => {
     assert.equal(r.outputs.desktop_needed, false);
     assert.equal(r.warnings.length, 1);
     assert.ok(r.warnings[0].includes("desktop_needed") && r.warnings[0].includes(V));
+    assert.ok(r.warnings[0].includes("deploy/desktop/README.md"));
   }
+});
+
+test("empty tag and head shas never ship a found release", () => {
+  const r = decide({ ...base, state: "found", tagSha: "", headSha: "" });
+  assert.deepEqual(r.outputs, { web_needed: false, desktop_needed: false, android_needed: false });
 });
 
 test("a missing release ships nothing", () => {
@@ -74,10 +80,10 @@ test("the cli appends to the output file", () => {
   const assets = join(dir, "assets.txt");
   const out = join(dir, "out.txt");
   writeFileSync(assets, `${markers.web_needed}\n`);
-  writeFileSync(out, "");
+  writeFileSync(out, "version=3.0.0\n");
   main([
     "--state", "found", "--assets", assets, "--tag-sha", "abc", "--head-sha", "abc", "--version", V, "--output", out,
     `web_needed=${markers.web_needed}`, `desktop_needed=${markers.desktop_needed}`,
   ]);
-  assert.equal(readFileSync(out, "utf8"), "web_needed=false\ndesktop_needed=true\n");
+  assert.equal(readFileSync(out, "utf8"), "version=3.0.0\nweb_needed=false\ndesktop_needed=true\n");
 });

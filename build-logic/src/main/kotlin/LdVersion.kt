@@ -2,7 +2,7 @@
  * Version numbers every packager compares, derived from the catalog `lib` entry.
  * Stage: alphaN = N, betaN = 30 + N, rcN = 60 + N (N in 1..29), final = 99.
  */
-data class LdVersion private constructor(val major: Int, val minor: Int, val patch: Int, val stage: Int) {
+class LdVersion private constructor(val major: Int, val minor: Int, val patch: Int, val stage: Int) {
     val marketing: String get() = "$major.$minor.$patch"
     val code: Int get() = major * 1_000_000 + minor * 10_000 + patch * 100 + stage
     val build: String get() = "$major.$minor.${patch * 100 + stage}"

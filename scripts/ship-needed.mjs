@@ -3,7 +3,7 @@
 // points at this commit. Otherwise do not ship, and warn. An output listed in `notConfigured` can never ship in this
 // repository (its signing secrets are absent): it is always false, its marker is never looked for, and its reason is
 // reported once as a notice instead of a warning.
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -32,7 +32,7 @@ export function decide({ state, assets, tagSha, headSha, markers, notConfigured 
     } else {
       outputs[name] = false;
       warnings.push(
-        `${name} not shipped: the tag${label} does not point at ${headSha} (or the lookup failed). Use manual recovery in deploy/.`,
+        `${name} not shipped: the tag${label} does not point at ${headSha} (or the lookup failed). Use manual recovery in deploy/${name.replace(/_needed$/, "")}/README.md.`,
       );
     }
   }
@@ -66,7 +66,9 @@ export function main(argv) {
       }
     } else if (arg.includes("=") && !arg.startsWith("--")) {
       const eq = arg.indexOf("=");
-      markers[arg.slice(0, eq)] = arg.slice(eq + 1);
+      const name = arg.slice(0, eq);
+      if (!/^[a-z][a-z0-9_]*$/.test(name)) usage(`bad output name ${name}`);
+      markers[name] = arg.slice(eq + 1);
     } else {
       usage(`unknown argument ${arg}`);
     }
@@ -91,6 +93,6 @@ export function main(argv) {
   for (const n of notices) console.log(`::notice::${n}`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2));
 }

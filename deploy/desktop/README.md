@@ -26,7 +26,7 @@ With signing on, `-unsigned` disappears from the macOS and Windows names. A macO
 
 ## Turning signing on
 
-Add these repository secrets. Every one is optional; a missing secret skips that step with a warning and never fails the build.
+Add these repository secrets. Every one is optional; a missing secret skips that step with a warning and never fails the build. A half-configured set (for example an identity without its certificate, or an Apple ID without its password) fails the build instead of skipping.
 
 - macOS: `MACOS_CERT_P12_BASE64`, `MACOS_CERT_PASSWORD`, `MACOS_SIGN_IDENTITY`, `MACOS_NOTARY_APPLE_ID`, `MACOS_NOTARY_PASSWORD` (an app-specific password), `MACOS_NOTARY_TEAM_ID`. They need the Apple Developer Program and a Developer ID Application certificate. Export the certificate as `.p12` and encode it with `base64 -i cert.p12 | pbcopy`. `MACOS_SIGN_IDENTITY` is the certificate holder name without the "Developer ID Application: " prefix.
 - Windows: `WINDOWS_CERT_PFX_BASE64`, `WINDOWS_CERT_PASSWORD`. Only the installer is signed, not the launcher inside it. Certificates issued since 2023 often live on a hardware or cloud HSM, so a PFX may not be obtainable; use Azure Trusted Signing or SignPath then.

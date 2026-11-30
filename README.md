@@ -94,9 +94,17 @@ Unsigned builds show a first-launch warning: see [deploy/desktop/README.md](depl
 ./gradlew :desktopApp:packageDistributionForCurrentOS   # an installer for this machine
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun  # web, in your browser
 ./gradlew :androidApp:installDebug   # Android, on a connected device or emulator
+sh iosApp/generate.sh                # iOS: generates the Xcode project, then open it (see iosApp/README.md)
 ```
 
 The Android app (phones and tablets, Android 12 or newer) is a signed APK on the release once the owner has added the signing secrets: see [deploy/android/README.md](deploy/android/README.md).
+
+| Host | Where |
+|------|-------|
+| Web | <https://technowolf.in/links-detektor/> |
+| Desktop | Installers on the release |
+| Android | APK on the release, once signed |
+| iOS | Build from source and run in the Simulator ([iosApp/README.md](iosApp/README.md)) |
 
 ## 🚀 Quick Start
 
@@ -297,6 +305,7 @@ The library provides the following main classes:
 2. 🧰 Open the project in your IDE (IntelliJ IDEA recommended)
 3. 🏗️ Build the project with Gradle: `./gradlew build`
 4. 🧪 Run checks and tests: `./gradlew detektCheck :links-detektor:allTests`
+5. 🍎 Optional, iOS app only: Xcode and XcodeGen (`brew install xcodegen`)
 
 </details>
 

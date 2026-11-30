@@ -24,4 +24,13 @@ jobs:
       # The ABI check runs here too: the Apple klib dumps can only be produced on a Mac. `assemble` also
       # cross-compiles linuxArm64 and mingwX64.
       - name: Apple tests, ABI check and assemble
-        run: ./gradlew :links-detektor:iosSimulatorArm64Test :links-detektor:macosArm64Test :links-detektor:checkKotlinAbi :links-detektor:assemble :client:compileKotlinIosSimulatorArm64 --continue
+        run: ./gradlew :links-detektor:iosSimulatorArm64Test :links-detektor:macosArm64Test :links-detektor:checkKotlinAbi :links-detektor:assemble :client:compileKotlinIosSimulatorArm64 :client:iosSimulatorArm64Test --continue
+      - name: Swift house rules
+        run: sh scripts/swift-no-force.sh
+      - name: Generate the Xcode project
+        run: command -v xcodegen >/dev/null || brew install xcodegen; sh iosApp/generate.sh
+      - name: Build the iOS app (simulator, and device unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -20
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios-device CODE_SIGNING_ALLOWED=NO build | tail -20

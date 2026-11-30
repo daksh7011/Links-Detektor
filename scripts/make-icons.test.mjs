@@ -115,3 +115,12 @@ test("output is deterministic", () => {
     assert.ok(readFileSync(join(a, f)).equals(readFileSync(join(b, f))), f);
   }
 });
+
+test("the store icon has no alpha channel", () => {
+  const out = mkdtempSync(join(tmpdir(), "icons-c-"));
+  main(out);
+  const png = readFileSync(join(out, "branding/icon-1024.png"));
+  assert.equal(png[25], 2);
+  const app = readFileSync(join(out, "desktopApp/icons/app.png"));
+  assert.equal(app[25], 6);
+});

@@ -5,7 +5,8 @@ import kotlin.test.assertTrue
 
 class LdVersionTest {
     private val ordered = arrayOf(
-        "3.0.0-alpha1", "3.0.0-alpha2", "3.0.0-beta1", "3.0.0-rc1", "3.0.0", "3.0.1-alpha1", "3.0.1", "3.1.0-alpha1", "4.0.0",
+        "3.0.0-alpha1", "3.0.0-alpha2", "3.0.0-alpha9", "3.0.0-alpha10", "3.0.0-alpha29", "3.0.0-beta1", "3.0.0-beta29",
+        "3.0.0-rc1", "3.0.0-rc29", "3.0.0", "3.0.1-alpha1", "3.0.1", "3.0.99-rc29", "3.0.99", "3.1.0-alpha1", "4.0.0",
     )
 
     @Test
@@ -38,8 +39,15 @@ class LdVersionTest {
     }
 
     @Test
+    fun `upper bounds are accepted`() {
+        assertEquals("3.99.99", LdVersion.parse("3.99.99").marketing)
+        assertEquals(3_000_029, LdVersion.parse("3.0.0-alpha29").code)
+        assertEquals(3_000_089, LdVersion.parse("3.0.0-rc29").code)
+    }
+
+    @Test
     fun `bad versions are rejected`() {
-        arrayOf("", "3.0", "v3.0.0", "3.0.0-SNAPSHOT", "3.0.0-alpha0", "3.0.0-alpha30", "3.0.0-rc30", "0.1.0", "3.100.0", "3.0.100")
+        arrayOf("", "3.0", "v3.0.0", "3.0.0-SNAPSHOT", "3.0.0-alpha0", "3.0.0-alpha01", "3.0.0-alpha30", "3.0.0-beta0", "3.0.0-beta30", "3.0.0-rc30", "0.1.0", "3.100.0", "3.0.100")
             .forEach { bad -> assertFailsWith<IllegalArgumentException>(bad) { LdVersion.parse(bad) } }
     }
 }

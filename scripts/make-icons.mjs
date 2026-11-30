@@ -92,16 +92,22 @@ function chunk(type, data) {
   return Buffer.concat([head, data, tail]);
 }
 
-export function encodePng(rgba, size) {
+/** `rgba` is RGBA pixels. `opaque` writes colour type 2 (RGB, no alpha), which the iOS App Store requires of the 1024 icon. */
+export function encodePng(rgba, size, opaque = false) {
+  const channels = opaque ? 3 : 4;
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
   ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
-  const stride = size * 4;
+  ihdr[9] = opaque ? 2 : 6; // RGB or RGBA
+  const stride = size * channels;
   const raw = Buffer.alloc(size * (stride + 1));
   for (let y = 0; y < size; y++) {
-    rgba.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
+    if (opaque) {
+      for (let x = 0; x < size; x++) rgba.copy(raw, y * (stride + 1) + 1 + x * 3, (y * size + x) * 4, (y * size + x) * 4 + 3);
+    } else {
+      rgba.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
+    }
   }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -190,7 +196,7 @@ export function main(outRoot) {
     writeFileSync(path, data);
   };
 
-  write("branding/icon-1024.png", png(1024, "full"));
+  write("branding/icon-1024.png", encodePng(pixels(1024, "full"), 1024, true));
   write("desktopApp/icons/app.png", png(512, "desktop"));
   write("desktopApp/src/main/resources/app-icon.png", png(256, "desktop"));
   write("desktopApp/icons/app.ico", packIco(new Map([16, 24, 32, 48, 64, 256].map((s) => [s, pixels(s, "desktop")]))));

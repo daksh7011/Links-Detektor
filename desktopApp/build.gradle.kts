@@ -44,7 +44,6 @@ compose.desktop {
             packageVersion = ldVersion.marketing
             description = "Finds every link in a text and takes it apart"
             vendor = "Slothie Smooth"
-            licenseFile.set(rootProject.file("LICENSE"))
             // From `./gradlew :desktopApp:suggestRuntimeModules` (2026-11-30). jlink adds java.base and java.desktop itself.
             modules("java.instrument", "jdk.unsupported")
 
@@ -74,7 +73,7 @@ compose.desktop {
                 packageName = "links-detektor"
                 debMaintainer = "contact@slothiesmooth.com"
                 menuGroup = "Development"
-                appCategory = "Development"
+                appCategory = "devel"
                 rpmLicenseType = "MIT"
                 debPackageVersion = ldVersion.build
                 rpmPackageVersion = ldVersion.build

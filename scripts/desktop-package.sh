@@ -25,6 +25,7 @@ case "$TARGET" in
   macos-arm64)
     SIGN_ARGS=()
     SIGNED=false
+    NOTARIZED=false
     if [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
       SIGNED=true
       SIGN_ARGS=(-Pcompose.desktop.mac.sign=true "-Pcompose.desktop.mac.signing.identity=$MACOS_SIGN_IDENTITY")
@@ -47,26 +48,28 @@ case "$TARGET" in
     "$built" || { echo "packageDmg failed three times" >&2; exit 1; }
     codesign --verify --deep --strict "$BIN/app/Links Detektor.app"
     if [ "$SIGNED" = true ] && [ -n "${MACOS_NOTARY_APPLE_ID:-}" ]; then
-      ./gradlew :desktopApp:notarizeDmg "${SIGN_ARGS[@]}" \
+      # The password goes in through the environment, never argv, where `ps` would show it.
+      env "ORG_GRADLE_PROJECT_compose.desktop.mac.notarization.password=${MACOS_NOTARY_PASSWORD:-}" \
+        ./gradlew :desktopApp:notarizeDmg "${SIGN_ARGS[@]}" \
         "-Pcompose.desktop.mac.notarization.appleID=$MACOS_NOTARY_APPLE_ID" \
-        "-Pcompose.desktop.mac.notarization.password=${MACOS_NOTARY_PASSWORD:-}" \
         "-Pcompose.desktop.mac.notarization.teamID=${MACOS_NOTARY_TEAM_ID:-}"
+      NOTARIZED=true
     elif [ "$SIGNED" = true ]; then
       echo "::warning::MACOS_NOTARY_APPLE_ID not set: DMG is signed but not notarized"
     fi
     bash scripts/desktop-smoke.sh "$BIN/app/Links Detektor.app/Contents/MacOS/Links Detektor"
     SUFFIX=""
-    if [ "$SIGNED" != true ]; then SUFFIX="-unsigned"; fi
+    if [ "$SIGNED" != true ]; then SUFFIX="-unsigned"; elif [ "$NOTARIZED" != true ]; then SUFFIX="-unnotarized"; fi
     cp "$BIN"/dmg/*.dmg "$OUT/$NAME-macos-arm64$SUFFIX.dmg"
     ;;
 
   windows-x64)
-    ./gradlew :desktopApp:packageExe :desktopApp:packageMsi
+    ./gradlew :desktopApp:packageExe :desktopApp:packageMsi :desktopApp:createDistributable
     SUFFIX="-unsigned"
     if [ -n "${WINDOWS_CERT_PFX:-}" ]; then
-      SIGNTOOL=$(find "/c/Program Files (x86)/Windows Kits/10/bin" -path '*x64/signtool.exe' 2>/dev/null | sort | tail -n 1)
+      SIGNTOOL=$(find "/c/Program Files (x86)/Windows Kits/10/bin" -path '*x64/signtool.exe' 2>/dev/null | sort | tail -n 1 || true)
       if [ -z "$SIGNTOOL" ]; then
-        echo "signtool.exe not found" >&2
+        echo "signtool.exe not found: cannot sign the installers" >&2
         exit 1
       fi
       for f in "$BIN"/exe/*.exe "$BIN"/msi/*.msi; do
@@ -87,7 +90,10 @@ case "$TARGET" in
     tar -C "$BIN/app" -czf "$OUT/$NAME-linux-x64.tar.gz" .
     cp "$BIN"/deb/*.deb "$OUT/$NAME-linux-x64.deb"
     cp "$BIN"/rpm/*.rpm "$OUT/$NAME-linux-x64.rpm"
-    dpkg-deb --info "$OUT/$NAME-linux-x64.deb" | grep -E '^ *Package: links-detektor$'
+    dpkg-deb --info "$OUT/$NAME-linux-x64.deb" | grep -qE '^ *Package: links-detektor$' || {
+      echo "the .deb is not named links-detektor" >&2
+      exit 1
+    }
     LAUNCHER="$BIN/app/Links Detektor/bin/Links Detektor"
     if [ -n "${DISPLAY:-}" ]; then
       bash scripts/desktop-smoke.sh "$LAUNCHER"

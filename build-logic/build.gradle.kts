@@ -14,9 +14,6 @@ dependencies {
     implementation("io.gitlab.arturbosch.detekt:detekt-gradle-plugin:${libs.versions.detekt.get()}")
     implementation("com.vanniktech:gradle-maven-publish-plugin:${libs.versions.vanniktech.get()}")
     implementation("org.jetbrains.dokka:dokka-gradle-plugin:${libs.versions.dokka.get()}")
-}
-
-dependencies {
     testImplementation(kotlin("test"))
 }
 

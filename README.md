@@ -93,7 +93,10 @@ Unsigned builds show a first-launch warning: see [deploy/desktop/README.md](depl
 ./gradlew :desktopApp:run                    # desktop
 ./gradlew :desktopApp:packageDistributionForCurrentOS   # an installer for this machine
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun  # web, in your browser
+./gradlew :androidApp:installDebug   # Android, on a connected device or emulator
 ```
+
+The Android app (phones and tablets, Android 12 or newer) is a signed APK on the release once the owner has added the signing secrets: see [deploy/android/README.md](deploy/android/README.md).
 
 ## 🚀 Quick Start
 

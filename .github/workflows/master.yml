@@ -274,3 +274,46 @@ jobs:
       # Last: this file is the marker the gate looks for, so it only exists once every installer is up.
       - name: Attach checksums
         run: gh release upload "$VERSION" "$RUNNER_TEMP/links-detektor-desktop-$VERSION.sha256" --clobber
+
+  android-package:
+    needs: publish
+    if: needs.publish.outputs.android_needed == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_android.yml
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+  android:
+    name: Attach Android app
+    needs: [publish, android-package]
+    # Nothing is attached until the owner adds the keystore secrets: a throwaway key would block every later update.
+    # Without them the gate already sets android_needed to false, so android-package does not run on master either.
+    if: needs.android-package.outputs.signed == 'true'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.publish.outputs.version }}
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: links-detektor-android
+          path: dist
+
+      - name: Attach checksum
+        run: |
+          set -o pipefail
+          cd dist
+          sha256sum "links-detektor-android-$VERSION.apk" > "links-detektor-android-$VERSION.apk.sha256"
+          gh release upload "$VERSION" "links-detektor-android-$VERSION.apk.sha256" --clobber
+
+      # Last: the APK is the marker the gate looks for.
+      - name: Attach APK
+        run: gh release upload "$VERSION" "dist/links-detektor-android-$VERSION.apk" --clobber

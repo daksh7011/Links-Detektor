@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +38,7 @@ private const val DOUBLE = 2f
 /**
  * A text field with its [label] above it. Focus draws an amber border and a 3 dp halo. [modifier] sits on the whole field with its
  * label; [fieldModifier] on the editable box itself (for example a test tag a text-input action can find).
+ * The editable box fills the width given to [modifier].
  */
 @Composable
 fun LdTextField(
@@ -61,6 +63,7 @@ fun LdTextField(
             value = value,
             onValueChange = onValueChange,
             modifier = fieldModifier
+                .fillMaxWidth()
                 .semantics { contentDescription = label }
                 .drawBehind {
                     if (focused) {

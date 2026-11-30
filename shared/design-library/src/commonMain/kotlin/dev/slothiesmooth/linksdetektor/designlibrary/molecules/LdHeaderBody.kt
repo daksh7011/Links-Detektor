@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Dp
 /**
  * Stacks [header] over [body] with [gap] between. The body gets the height left in [viewportHeight], but never less than
  * [minBodyHeight]; the layout is then taller than the viewport, so put it in a vertical scroll.
+ * [viewportHeight] must be finite.
  */
 @Composable
 fun LdHeaderBody(
@@ -26,6 +27,7 @@ fun LdHeaderBody(
         },
         modifier = modifier,
     ) { measurables, constraints ->
+        require(viewportHeight.value.isFinite()) { "LdHeaderBody needs a finite viewportHeight, got $viewportHeight" }
         val headerMeasurable = measurables[0]
         val bodyMeasurable = measurables[1]
         val headerPlaceable = headerMeasurable.measure(

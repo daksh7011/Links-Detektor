@@ -23,6 +23,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -108,6 +109,12 @@ class DetektorScreenTest {
         }
         val range = onNodeWithTag("detektor-page").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
         assertEquals(0f, range.maxValue())
+    }
+
+    @Test
+    fun `the input fills the page width`() = runComposeUiTest {
+        setContent { host(ready(SAMPLE), width = 1000.dp) }
+        onNodeWithTag("detektor-input").assertWidthIsEqualTo(952.dp)
     }
 
     @Test

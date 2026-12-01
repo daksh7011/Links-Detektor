@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -64,9 +65,11 @@ fun DetektorContent(
     val dimens = MaterialTheme.ldDimens
     val focusManager = LocalFocusManager.current
     // Picking a link closes the keyboard, so the detail is not left half hidden behind it.
-    val selectLink: (Int?) -> Unit = { id ->
-        if (id != null) focusManager.clearFocus()
-        onSelectLink(id)
+    val selectLink: (Int?) -> Unit = remember(focusManager, onSelectLink) {
+        fun(id: Int?) {
+            if (id != null) focusManager.clearFocus()
+            onSelectLink(id)
+        }
     }
     BoxWithConstraints(
         modifier

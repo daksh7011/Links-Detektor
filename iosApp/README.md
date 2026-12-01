@@ -27,7 +27,7 @@ UI tests: `xcodebuild test -project iosApp/iosApp.xcodeproj -scheme iosApp -dest
 
 ## Swift rule
 
-No force-unwrap, `try!`, `as!` or implicitly-unwrapped optionals. `sh scripts/swift-no-force.sh` enforces it.
+No force-unwrap, `try!`, `as!` or implicitly-unwrapped optionals. `sh scripts/swift-no-force.sh` enforces it, and it also flags a `!` inside string literals and comments, so avoid those there too.
 
 ## Distribution
 

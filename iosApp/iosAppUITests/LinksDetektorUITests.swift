@@ -8,12 +8,11 @@ final class LinksDetektorUITests: XCTestCase {
     func testTitleSitsBelowTheStatusBar() throws {
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.otherElements["detektor-header"].waitForExistence(timeout: 30), app.debugDescription)
-        // The tree holds the app, a full-screen container and the title under this label; the title is the last, innermost one.
-        let titles = app.otherElements.matching(NSPredicate(format: "label == %@", "Links Detektor")).allElementsBoundByIndex
-        let title = try XCTUnwrap(titles.last, app.debugDescription)
+        let header = app.otherElements["detektor-header"]
+        XCTAssertTrue(header.waitForExistence(timeout: 30), app.debugDescription)
+        // Compose exposes the header as one element, so its top edge is the title's: the title is the first thing in it.
         let statusBar: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 20 : 44
-        XCTAssertGreaterThanOrEqual(title.frame.minY, statusBar)
+        XCTAssertGreaterThanOrEqual(header.frame.minY, statusBar)
     }
 
     func testTypingALinkListsItAndWideScreensShowTheDetailBesideIt() {

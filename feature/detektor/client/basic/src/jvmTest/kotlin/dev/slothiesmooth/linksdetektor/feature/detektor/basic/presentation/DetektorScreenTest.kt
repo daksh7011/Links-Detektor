@@ -13,15 +13,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertAny
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
@@ -61,6 +62,16 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 private const val SAMPLE = "docs at https://example.com/a and HTTP://Sub.Example.ORG/x"
+
+private class RecordingFocusManager : FocusManager {
+    var clears = 0
+
+    override fun clearFocus(force: Boolean) {
+        clears++
+    }
+
+    override fun moveFocus(focusDirection: FocusDirection) = false
+}
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class DetektorScreenTest {
@@ -156,12 +167,31 @@ class DetektorScreenTest {
     }
 
     @Test
-    fun `picking a row closes the keyboard by dropping the input focus`() = runComposeUiTest {
+    fun `picking a row closes the keyboard by clearing the focus`() = runComposeUiTest {
+        val focus = RecordingFocusManager()
         var state by mutableStateOf(ready(SAMPLE))
-        setContent { host(state, width = 1000.dp, onSelectLink = { state = state.copy(selectedId = it) }) }
-        onNodeWithTag("detektor-input").performClick().assertIsFocused()
+        setContent {
+            CompositionLocalProvider(LocalFocusManager provides focus) {
+                host(state, width = 1000.dp, onSelectLink = { state = state.copy(selectedId = it) })
+            }
+        }
+        assertEquals(0, focus.clears)
         onNodeWithTag("result-1").performClick()
-        onNodeWithTag("detektor-input").assertIsNotFocused()
+        assertEquals(1, focus.clears)
+    }
+
+    @Test
+    fun `closing the detail leaves the focus alone`() = runComposeUiTest {
+        val focus = RecordingFocusManager()
+        var state by mutableStateOf(ready(SAMPLE).copy(selectedId = 0))
+        setContent {
+            CompositionLocalProvider(LocalFocusManager provides focus) {
+                host(state, width = 400.dp, onSelectLink = { state = state.copy(selectedId = it) })
+            }
+        }
+        onNodeWithText("Close").performClick()
+        waitForIdle()
+        assertEquals(0, focus.clears)
     }
 
     @Test

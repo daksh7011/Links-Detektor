@@ -11,7 +11,8 @@ final class LinksDetektorUITests: XCTestCase {
         let header = app.otherElements["detektor-header"]
         XCTAssertTrue(header.waitForExistence(timeout: 30), app.debugDescription)
         // Compose exposes the header as one element, so its top edge is the title's: the title is the first thing in it.
-        let statusBar: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 20 : 44
+        // iPhone 17's Dynamic Island makes the top safe area about 62pt; 59 catches a title tucked under it.
+        let statusBar: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 20 : 59
         XCTAssertGreaterThanOrEqual(header.frame.minY, statusBar)
     }
 

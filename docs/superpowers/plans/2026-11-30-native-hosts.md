@@ -1090,7 +1090,7 @@ git commit -m "Build the iOS app in CI and document every host"
 ## Verification of the whole plan
 
 - [ ] `./gradlew build detektCheck` and `./gradlew -p build-logic test` pass; `node --test scripts/*.test.mjs` passes.
-- [ ] `grep -rnE '\b(mutableListOf|mutableSetOf|mutableMapOf|ArrayList|HashSet|HashMap)\b|!!' --include='*.kt' androidApp client/src/iosMain client/src/iosTest desktopApp shared feature` prints nothing.
+- [ ] `grep -rnE --exclude-dir=build '\b(mutableListOf|mutableSetOf|mutableMapOf|ArrayList|HashSet|HashMap)\b|!!' --include='*.kt' androidApp client/src/iosMain client/src/iosTest desktopApp shared feature` prints nothing.
 - [ ] `git grep -n '@Suppress' -- androidApp client/src/iosMain desktopApp iosApp` prints nothing, and `sh scripts/swift-no-force.sh` exits 0.
 - [ ] `git diff feature/kmp-migration --stat -- links-detektor build-logic/src/main/kotlin/ld.published.library.gradle.kts` is empty for this plan's commits (the library is untouched).
 - [ ] `grep -rnE 'uses: [^.]' .github/workflows | grep -vE '@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+'` prints nothing.

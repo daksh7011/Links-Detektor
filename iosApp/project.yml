@@ -1,0 +1,51 @@
+name: iosApp
+options:
+  bundleIdPrefix: dev.slothiesmooth
+  deploymentTarget:
+    iOS: "16.0"
+configFiles:
+  Debug: Configuration/Version.xcconfig
+  Release: Configuration/Version.xcconfig
+targets:
+  iosApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: iosApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.slothiesmooth.linksdetektor
+        INFOPLIST_FILE: iosApp/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The Gradle build phase writes outside the sandbox.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # Compose Multiplatform publishes no x86_64 simulator slice.
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+        FRAMEWORK_SEARCH_PATHS:
+          - "$(SRCROOT)/../client/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS:
+          - "-framework"
+          - "LinksDetektorClient"
+    scheme:
+      testTargets:
+        - iosAppUITests
+    preBuildScripts:
+      - name: "Build LinksDetektorClient.framework (Kotlin/Native)"
+        # Gradle decides what is up to date; without this Xcode warns that the phase has no outputs.
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :client:embedAndSignAppleFrameworkForXcode
+  iosAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: iosAppUITests
+    dependencies:
+      - target: iosApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.slothiesmooth.linksdetektor.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: iosApp

@@ -13,11 +13,13 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.slothiesmooth.linksdetektor.designlibrary.atoms.LdChip
@@ -49,6 +51,21 @@ class LdComponentsTest {
         assertTrue(slot >= 48f * density.density, "the chip's slot is $slot px high")
         val touch = onNodeWithText("HTML").fetchSemanticsNode().touchBoundsInRoot.height
         assertTrue(touch >= 48f * density.density, "touch target is $touch px high")
+    }
+
+    @Test
+    fun `the field fills its width and keeps it while typing`() = runComposeUiTest {
+        var text by mutableStateOf("")
+        setContent {
+            LdTheme {
+                Box(Modifier.size(800.dp, 200.dp)) {
+                    LdTextField(text, { text = it }, label = "Link text", fieldModifier = Modifier.testTag("field"))
+                }
+            }
+        }
+        onNodeWithTag("field").assertWidthIsEqualTo(800.dp)
+        onNodeWithTag("field").performTextInput("a.com")
+        onNodeWithTag("field").assertWidthIsEqualTo(800.dp)
     }
 
     @Test

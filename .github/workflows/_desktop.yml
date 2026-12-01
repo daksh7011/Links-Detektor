@@ -1,0 +1,120 @@
+name: Desktop installers
+
+on:
+  workflow_call:
+    secrets:
+      MACOS_CERT_P12_BASE64:
+        required: false
+      MACOS_CERT_PASSWORD:
+        required: false
+      MACOS_SIGN_IDENTITY:
+        required: false
+      MACOS_NOTARY_APPLE_ID:
+        required: false
+      MACOS_NOTARY_PASSWORD:
+        required: false
+      MACOS_NOTARY_TEAM_ID:
+        required: false
+      WINDOWS_CERT_PFX_BASE64:
+        required: false
+      WINDOWS_CERT_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Desktop installers (${{ matrix.id }})
+    runs-on: ${{ matrix.os }}
+    # hdiutil can hang on a hosted macOS runner.
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, id: macos-arm64 }
+          - { os: windows-latest, id: windows-x64 }
+          - { os: ubuntu-latest, id: linux-x64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Temurin matters: the Compose plugin refuses a Homebrew JDK on macOS, for good reason.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      # rpmbuild builds the .rpm, fakeroot the .deb, xvfb gives the launch check a display.
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          command -v rpmbuild >/dev/null || { sudo apt-get update && sudo apt-get install -y rpm; }
+          command -v fakeroot >/dev/null || { sudo apt-get update && sudo apt-get install -y fakeroot; }
+          command -v xvfb-run >/dev/null || { sudo apt-get update && sudo apt-get install -y xvfb; }
+
+      - name: Import signing certificate
+        if: runner.os == 'macOS'
+        run: |
+          if [ -z "$MACOS_CERT_P12_BASE64" ]; then
+            echo "::warning::macOS installer is unsigned: no signing certificate secret."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/ld-signing.keychain-db"; KPASS=$(openssl rand -hex 16)
+          security create-keychain -p "$KPASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KPASS" "$KEYCHAIN"
+          echo "$MACOS_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KPASS" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/cert.p12"
+          echo "MACOS_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+          echo "MACOS_SIGNING=true" >> "$GITHUB_ENV"
+        env:
+          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+
+      - name: Decode signing certificate
+        if: runner.os == 'Windows'
+        run: |
+          if [ -z "$WINDOWS_CERT_PFX_BASE64" ]; then
+            echo "::warning::Windows installers are unsigned: no signing certificate secret."
+            exit 0
+          fi
+          echo "$WINDOWS_CERT_PFX_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.pfx"
+          echo "WINDOWS_CERT_PFX=$RUNNER_TEMP/cert.pfx" >> "$GITHUB_ENV"
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+
+      # A leg only ever holds its own platform's secrets. SKIKO_RENDER_API makes the launch check render in software on
+      # a runner without a usable GPU.
+      - name: Package
+        run: bash scripts/desktop-package.sh ${{ matrix.id }}
+        env:
+          SKIKO_RENDER_API: SOFTWARE
+          MACOS_SIGN_IDENTITY: ${{ env.MACOS_SIGNING == 'true' && secrets.MACOS_SIGN_IDENTITY || '' }}
+          MACOS_NOTARY_APPLE_ID: ${{ matrix.id == 'macos-arm64' && secrets.MACOS_NOTARY_APPLE_ID || '' }}
+          MACOS_NOTARY_PASSWORD: ${{ matrix.id == 'macos-arm64' && secrets.MACOS_NOTARY_PASSWORD || '' }}
+          MACOS_NOTARY_TEAM_ID: ${{ matrix.id == 'macos-arm64' && secrets.MACOS_NOTARY_TEAM_ID || '' }}
+          WINDOWS_CERT_PASSWORD: ${{ matrix.id == 'windows-x64' && secrets.WINDOWS_CERT_PASSWORD || '' }}
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/cert.pfx"
+          if [ -n "${MACOS_KEYCHAIN:-}" ]; then security delete-keychain "$MACOS_KEYCHAIN" || true; fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: links-detektor-desktop-${{ matrix.id }}
+          path: build/desktop-dist/*
+          retention-days: 7
+          if-no-files-found: error

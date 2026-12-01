@@ -4,26 +4,38 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertAny
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -51,19 +63,30 @@ import kotlin.test.assertTrue
 
 private const val SAMPLE = "docs at https://example.com/a and HTTP://Sub.Example.ORG/x"
 
+private class RecordingFocusManager : FocusManager {
+    var clears = 0
+
+    override fun clearFocus(force: Boolean) {
+        clears++
+    }
+
+    override fun moveFocus(focusDirection: FocusDirection) = false
+}
+
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class DetektorScreenTest {
     @Composable
     private fun host(
         state: DetektorUiState,
         width: Dp = 600.dp,
+        height: Dp = 900.dp,
         onInputChange: (String) -> Unit = {},
         onToggleOption: (LinksDetektorOptions) -> Unit = {},
         onSelectLink: (Int?) -> Unit = {},
         onRetry: () -> Unit = {},
     ) {
         LdTheme {
-            Box(Modifier.size(width, 900.dp)) {
+            Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(width, height).testTag("host")) {
                 DetektorContent(state, onInputChange, onToggleOption, onSelectLink, onRetry)
             }
         }
@@ -73,6 +96,38 @@ class DetektorScreenTest {
         val useCase = DetectLinksUseCase(LibraryLinkEngine(), UnconfinedTestDispatcher())
         val result = assertIs<DetectionResult.Success>(runBlocking { useCase(text, persistentSetOf()) })
         return DetektorUiState(input = text, result = UiState.Ready(DetectionUi(result.text, result.links)))
+    }
+
+    @Test
+    fun `a short window keeps the body 360 dp tall`() = runComposeUiTest {
+        setContent { host(ready(SAMPLE), width = 400.dp, height = 500.dp) }
+        onNodeWithTag("detektor-body").assertHeightIsEqualTo(360.dp)
+        onNodeWithTag("detektor-page").performScrollToNode(hasTestTag("detektor-results"))
+        onNodeWithTag("result-0").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a tall window does not scroll`() = runComposeUiTest {
+        setContent { host(ready(SAMPLE), width = 1000.dp, height = 900.dp) }
+        val bottom = onNodeWithTag("detektor-body").getBoundsInRoot().bottom
+        assertEquals(884f, bottom.value, 1f)
+    }
+
+    @Test
+    fun `a fractional density leaves nothing to scroll`() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1.1f)) {
+                host(ready(SAMPLE), width = 1000.dp, height = 900.dp)
+            }
+        }
+        val range = onNodeWithTag("detektor-page").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        assertEquals(0f, range.maxValue())
+    }
+
+    @Test
+    fun `the input fills the page width`() = runComposeUiTest {
+        setContent { host(ready(SAMPLE), width = 1000.dp) }
+        onNodeWithTag("detektor-input").assertWidthIsEqualTo(952.dp)
     }
 
     @Test
@@ -109,6 +164,34 @@ class DetektorScreenTest {
         onNodeWithTag("detektor-results").assertIsDisplayed()
         onNodeWithTag("detektor-detail").onChildren().assertAny(hasText("sub.example.org"))
         onNodeWithText("Tidied").assertIsDisplayed()
+    }
+
+    @Test
+    fun `picking a row closes the keyboard by clearing the focus`() = runComposeUiTest {
+        val focus = RecordingFocusManager()
+        var state by mutableStateOf(ready(SAMPLE))
+        setContent {
+            CompositionLocalProvider(LocalFocusManager provides focus) {
+                host(state, width = 1000.dp, onSelectLink = { state = state.copy(selectedId = it) })
+            }
+        }
+        assertEquals(0, focus.clears)
+        onNodeWithTag("result-1").performClick()
+        assertEquals(1, focus.clears)
+    }
+
+    @Test
+    fun `closing the detail leaves the focus alone`() = runComposeUiTest {
+        val focus = RecordingFocusManager()
+        var state by mutableStateOf(ready(SAMPLE).copy(selectedId = 0))
+        setContent {
+            CompositionLocalProvider(LocalFocusManager provides focus) {
+                host(state, width = 400.dp, onSelectLink = { state = state.copy(selectedId = it) })
+            }
+        }
+        onNodeWithText("Close").performClick()
+        waitForIdle()
+        assertEquals(0, focus.clears)
     }
 
     @Test

@@ -8,6 +8,7 @@ jobs:
   apple:
     name: Apple tests and cross-compiled targets
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -24,4 +25,23 @@ jobs:
       # The ABI check runs here too: the Apple klib dumps can only be produced on a Mac. `assemble` also
       # cross-compiles linuxArm64 and mingwX64.
       - name: Apple tests, ABI check and assemble
-        run: ./gradlew :links-detektor:iosSimulatorArm64Test :links-detektor:macosArm64Test :links-detektor:checkKotlinAbi :links-detektor:assemble :client:compileKotlinIosSimulatorArm64 --continue
+        run: ./gradlew :links-detektor:iosSimulatorArm64Test :links-detektor:macosArm64Test :links-detektor:checkKotlinAbi :links-detektor:assemble :client:compileKotlinIosSimulatorArm64 :client:iosSimulatorArm64Test --continue
+      - name: Swift house rules
+        run: sh scripts/swift-no-force.sh
+      # A pinned, checksummed XcodeGen release rather than brew, whose version moves with the runner image.
+      - name: Install XcodeGen 2.48.0
+        run: |
+          set -o pipefail
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.48.0/xcodegen.zip
+          echo "620c9f0dc10849f94728ab5df52d225ebab8187439dd6fee1925e59e80dff892  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Generate the Xcode project
+        run: |
+          xcodegen --version
+          sh iosApp/generate.sh
+      - name: Build the iOS app (simulator, and device unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build | tail -20
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios-device CODE_SIGNING_ALLOWED=NO build | tail -20
